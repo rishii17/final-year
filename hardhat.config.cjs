@@ -10,7 +10,12 @@ module.exports = {
       gas: 1000000000,
       allowUnlimitedContractSize: true
     },
-    // Add testnet configs (e.g., Sepolia) when needed
+    localhost: {
+      url: "http://127.0.0.1:8545",
+      blockGasLimit: 1000000000,
+      gas: 1000000000,
+      allowUnlimitedContractSize: true
+    }
   },
   paths: {
     artifacts: "./src/artifacts", // Store artifacts in src so React can access them easily

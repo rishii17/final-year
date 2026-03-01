@@ -85,7 +85,7 @@ contract DecentralizedStorage {
         // Store the selected chunks on-chain
         for (uint256 i = 0; i < _chunkIndices.length; i++) {
             uint256 idx = _chunkIndices[i];
-            require(idx < _totalChunks, "Invalid chunk index");
+            require(idx < _params.totalChunks, "Invalid chunk index");
             fileChunks[newFileId][idx] = _chunkData[i];
             onChainChunkIndices[newFileId].push(idx);
             

@@ -3,15 +3,21 @@ import { useWeb3 } from '../context/Web3Context';
 import { FaFileAlt, FaGlobe, FaLock, FaEye, FaShareAlt, FaTrash, FaSpinner } from 'react-icons/fa';
 import FileViewer from './FileViewer';
 
+import { useLocation } from 'react-router-dom';
+
 const FileList = () => {
     const { account, contract } = useWeb3();
+    const location = useLocation();
     const [files, setFiles] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selectedFileId, setSelectedFileId] = useState(null);
     const [shareFileId, setShareFileId] = useState(null);
     const [shareAddress, setShareAddress] = useState('');
     const [sharing, setSharing] = useState(false);
-    const [activeTab, setActiveTab] = useState('my_files');
+
+    const queryParams = new URLSearchParams(location.search);
+    const initialTab = queryParams.get('tab') === 'shared' ? 'shared_with_me' : 'my_files';
+    const [activeTab, setActiveTab] = useState(initialTab);
     const [sharedDetails, setSharedDetails] = useState({});
     const [revoking, setRevoking] = useState('');
 

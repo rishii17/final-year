@@ -13,6 +13,7 @@ const FileUpload = ({ onUploadSuccess }) => {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [isPublic, setIsPublic] = useState(false);
+    const [storageTier, setStorageTier] = useState('standard');
     const fileInputRef = useRef(null);
 
     const handleFileChange = (e) => {
@@ -89,8 +90,9 @@ const FileUpload = ({ onUploadSuccess }) => {
 
             setProgress(10);
 
-            // Step 1: Deterministically pick up to 5 indices, and SORT them so loop matching aligns correctly
-            const onChainIndices = getDeterministicIndices(encryptionKey, chunks.length, 5).sort((a, b) => a - b);
+            // Step 1: Determine on-chain chunk count based on Tier
+            const onChainCount = storageTier === 'premium' ? 1 : 0;
+            const onChainIndices = getDeterministicIndices(encryptionKey, chunks.length, onChainCount).sort((a, b) => a - b);
             console.log("On-chain chunk indices assigned:", onChainIndices);
 
             // Step 2: Encrypt and partition chunks
@@ -149,12 +151,14 @@ const FileUpload = ({ onUploadSuccess }) => {
             // Step 4: Execute single hybrid uploaded transaction
             console.log("Executing Hybrid Smart Contract Transaction...");
             const createTx = await contract.uploadHybridFile(
-                chunks.length,
-                file.name,
-                fileSize,
-                mimeType,
-                isPublic,
-                ipfsHash,
+                [
+                    chunks.length,
+                    file.name,
+                    fileSize,
+                    mimeType,
+                    isPublic,
+                    ipfsHash
+                ],
                 onChainIndices,
                 onChainChunksHex,
                 { gasLimit: 15000000, maxFeePerGas: ethers.parseUnits('100', 'gwei'), maxPriorityFeePerGas: ethers.parseUnits('2', 'gwei') }
@@ -213,30 +217,53 @@ const FileUpload = ({ onUploadSuccess }) => {
                         ref={fileInputRef}
                         onChange={handleFileChange}
                         className="hidden"
-                        accept="image/*"
+                        accept="*/*"
                     />
                     {file ? (
                         <div className="text-center text-green-400">
                             <FaCheckCircle className="text-5xl mx-auto mb-3" />
-                            <p className="font-semibold">{file.name}</p>
+                            <p className="font-semibold truncate max-w-[200px] sm:max-w-xs">{file.name}</p>
                             <p className="text-xs text-gray-400 mt-1">{(file.size / 1024).toFixed(2)} KB</p>
                         </div>
                     ) : (
                         <div className="text-center text-gray-500 group-hover:text-gray-300">
                             <FaCloudUploadAlt className="text-5xl mx-auto mb-4 text-gray-600 group-hover:text-blue-400 transition-colors" />
-                            <p className="font-medium text-lg">Click or drag image to upload</p>
-                            <p className="text-sm mt-2 opacity-70">PNG, JPG, GIF up to 5MB (Warning: Mainnet gas costs apply)</p>
+                            <p className="font-medium text-lg">Click or drag file to upload</p>
+                            <p className="text-sm mt-2 opacity-70">Any file format up to 50MB supported</p>
                         </div>
                     )}
                 </div>
 
+                {/* Storage Tier Selection */}
+                <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-5 text-sm">
+                    <p className="font-semibold text-gray-300 mb-3">Select Storage Architecture Tier:</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label className={`cursor-pointer rounded-lg border p-4 transition-all duration-300 ${storageTier === 'standard' ? 'border-blue-500 bg-blue-900/20' : 'border-gray-700 hover:border-gray-500'}`}>
+                            <div className="flex items-center gap-3 mb-1">
+                                <input type="radio" value="standard" checked={storageTier === 'standard'} onChange={() => setStorageTier('standard')} className="w-4 h-4 text-blue-500 focus:ring-blue-500 bg-gray-700 border-gray-600" />
+                                <span className="font-bold text-white">Standard (IPFS Only)</span>
+                            </div>
+                            <p className="text-gray-400 text-xs ml-7">0% Gas Fees. Best for images, videos, large archives.</p>
+                        </label>
+                        <label className={`cursor-pointer rounded-lg border p-4 transition-all duration-300 ${storageTier === 'premium' ? 'border-purple-500 bg-purple-900/20' : 'border-gray-700 hover:border-gray-500'}`}>
+                            <div className="flex items-center gap-3 mb-1">
+                                <input type="radio" value="premium" checked={storageTier === 'premium'} onChange={() => setStorageTier('premium')} className="w-4 h-4 text-purple-500 focus:ring-purple-500 bg-gray-700 border-gray-600" />
+                                <span className="font-bold text-white flex items-center gap-2">Vault Hybrid <span className="bg-purple-600/30 text-purple-400 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider">Premium</span></span>
+                            </div>
+                            <p className="text-gray-400 text-xs ml-7">Stores partial data natively in EVM for ultimate proof-of-existence.</p>
+                        </label>
+                    </div>
+                </div>
+
                 {file && (
-                    <div className="bg-yellow-900/40 border border-yellow-700/50 rounded-xl p-4 text-sm text-yellow-300 flex items-start gap-3">
+                    <div className="bg-blue-900/20 border border-blue-800/50 rounded-xl p-4 text-sm text-blue-300 flex items-start gap-3">
                         <FaExclamationCircle className="mt-0.5 flex-shrink-0" />
                         <div>
-                            <p className="font-semibold mb-1">Optimized Hybrid Storage Pipeline Active</p>
-                            <p>This file takes ~{Math.ceil(file.size / 10240)} chunks. We will store <strong>5 randomized encrypted chunks</strong> on the Ethereum blockchain for permanence and ownership verification.</p>
-                            <p className="mt-1">The remaining payload will be stored safely off-chain via Pinata IPFS. Only ONE smart contract transaction represents this upload!</p>
+                            <p className="font-semibold mb-1">{storageTier === 'premium' ? 'Vault Hybrid Pipeline Active' : 'Standard IPFS Pipeline Active'}</p>
+                            <p>This file takes ~{Math.ceil(file.size / 10240)} encrypted chunks.</p>
+                            <p className="mt-1">
+                                {storageTier === 'premium' ? 'We will store exactly 1 chunk inside the smart contract, and the remainder safely on IPFS.' : 'All chunks will be stored safely off-chain via Pinata IPFS. Only the file metadata and CID are sent to the smart contract.'}
+                            </p>
                         </div>
                     </div>
                 )}

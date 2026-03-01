@@ -26,7 +26,7 @@ export const Web3Provider = ({ children }) => {
             console.warn("Artifacts not yet compiled. Use fallback ABI or wait for compilation.");
             return [
                 "function fileCount() external view returns (uint256)",
-                "function uploadHybridFile(uint256,string,uint256,string,bool,string,uint256[],bytes[]) external returns (uint256)",
+                "function uploadHybridFile(tuple(uint256 totalChunks, string fileName, uint256 fileSize, string fileType, bool isPublic, string ipfsHash), uint256[], bytes[]) external returns (uint256)",
                 "function getChunk(uint256,uint256) external view returns (bytes)",
                 "function getOnChainChunkIndices(uint256) external view returns (uint256[])",
                 "function getFileMetadata(uint256) external view returns (tuple(address owner,uint256 totalChunks,uint256 timestamp,bool isPublic,string fileName,uint256 fileSize,string fileType,string ipfsHash))",
